@@ -1,0 +1,1161 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>小学科学《单元四：动物》互动闯关游戏</title>
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 Tone.js 用于生成清脆童趣的合成音效 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <!-- 引入圆润可爱的字体 -->
+    <link href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&family=Noto+Sans+SC:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans SC', sans-serif;
+            background: linear-gradient(135deg, #e0f7fa 0%, #fff9c4 50%, #f1f8e9 100%);
+            min-height: 100vh;
+            user-select: none;
+            overflow-x: hidden;
+        }
+
+        .fun-title {
+            font-family: 'ZCOOL KuaiLe', 'Noto Sans SC', cursive, sans-serif;
+            letter-spacing: 2px;
+        }
+
+        /* 立体果冻按钮样式 */
+        .jelly-btn {
+            transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 6px 0 rgba(0, 0, 0, 0.15), 0 10px 15px rgba(0, 0, 0, 0.1);
+        }
+        .jelly-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            filter: brightness(1.05);
+        }
+        .jelly-btn:active:not(:disabled) {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 rgba(0, 0, 0, 0.15);
+        }
+
+        /* 卡片浮动与动画 */
+        @keyframes bounceIn {
+            0% { transform: scale(0.3); opacity: 0; }
+            50% { transform: scale(1.08); opacity: 1; }
+            70% { transform: scale(0.95); }
+            100% { transform: scale(1); }
+        }
+        .animate-bounce-in {
+            animation: bounceIn 0.5s ease-out forwards;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-8px); }
+            40%, 80% { transform: translateX(8px); }
+        }
+        .animate-shake {
+            animation: shake 0.4s ease-in-out;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-6px); }
+        }
+        .animate-float {
+            animation: float 3s ease-in-out infinite;
+        }
+
+        /* 拖拽与选中高亮 */
+        .drag-over {
+            transform: scale(1.04);
+            border-color: #f59e0b !important;
+            background-color: #fef3c7 !important;
+        }
+
+        /* 荣誉证书金边纹理 */
+        .certificate-border {
+            background: radial-gradient(circle at center, #ffffff 60%, #fffbeb 100%);
+            border: 10px double #f59e0b;
+            box-shadow: 0 20px 40px rgba(245, 158, 11, 0.25);
+        }
+
+        /* 自定义滚动条 */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 10px;
+        }
+    </style>
+</head>
+<body class="text-slate-800 flex flex-col items-center justify-between p-3 sm:p-6">
+
+    <!-- 顶部状态栏 -->
+    <header class="w-full max-w-4xl bg-white/90 backdrop-blur-md rounded-3xl p-3 sm:p-4 shadow-lg border-4 border-emerald-300 flex flex-wrap items-center justify-between gap-2 mb-4 z-10">
+        <div class="flex items-center gap-2 sm:gap-3">
+            <span class="text-3xl sm:text-4xl animate-float">🦁</span>
+            <div>
+                <h1 class="fun-title text-xl sm:text-2xl text-emerald-600 font-bold leading-tight">小小动物学家</h1>
+                <p class="text-xs text-slate-500 font-bold">小学科学 · 单元四：动物</p>
+            </div>
+        </div>
+
+        <!-- 关卡进度指示器 -->
+        <div id="level-indicator" class="hidden sm:flex items-center gap-1.5 bg-amber-50 px-3 py-1.5 rounded-2xl border-2 border-amber-200">
+            <span id="dot-1" class="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold bg-slate-200 text-slate-500">1</span>
+            <span class="text-amber-300 font-bold">➔</span>
+            <span id="dot-2" class="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold bg-slate-200 text-slate-500">2</span>
+            <span class="text-amber-300 font-bold">➔</span>
+            <span id="dot-3" class="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold bg-slate-200 text-slate-500">3</span>
+            <span class="text-amber-300 font-bold">➔</span>
+            <span id="dot-4" class="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold bg-slate-200 text-slate-500">4</span>
+        </div>
+
+        <!-- 积分与音效控制 -->
+        <div class="flex items-center gap-2 sm:gap-3">
+            <div class="bg-yellow-100 border-2 border-yellow-400 px-3 py-1.5 rounded-2xl flex items-center gap-1.5 shadow-inner">
+                <span class="text-xl">⭐</span>
+                <span id="score-display" class="font-black text-lg text-amber-700">0</span>
+            </div>
+            <button id="sound-toggle" onclick="toggleSound()" class="jelly-btn bg-sky-400 hover:bg-sky-500 text-white p-2.5 rounded-2xl font-bold text-lg flex items-center justify-center" title="开启/关闭音效">
+                🔊
+            </button>
+            <button onclick="confirmRestart()" class="jelly-btn bg-rose-400 hover:bg-rose-500 text-white px-3 py-2 rounded-2xl font-bold text-xs sm:text-sm">
+                重新开始
+            </button>
+        </div>
+    </header>
+
+    <!-- 主游戏舞台容器 -->
+    <main id="game-stage" class="w-full max-w-4xl flex-1 flex flex-col justify-center">
+        <!-- 动态渲染区域 -->
+    </main>
+
+    <!-- 底部提示 Toast（替代 alert） -->
+    <div id="toast-box" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 pointer-events-none transition-all duration-300 opacity-0 translate-y-4">
+        <div id="toast-content" class="bg-slate-800 text-white px-6 py-3 rounded-full shadow-2xl font-bold text-base sm:text-lg flex items-center gap-2 border-2 border-white/20">
+            <span id="toast-icon">💡</span>
+            <span id="toast-text">提示信息</span>
+        </div>
+    </div>
+
+    <!-- 自定义确认弹窗（替代 confirm） -->
+    <div id="modal-overlay" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl p-6 max-w-sm w-full text-center border-4 border-amber-300 shadow-2xl animate-bounce-in">
+            <div class="text-5xl mb-3">🔄</div>
+            <h3 class="fun-title text-2xl text-slate-800 mb-2">要重新开始闯关吗？</h3>
+            <p class="text-slate-600 text-sm mb-6">当前的积分和闯关进度将会清零哦！</p>
+            <div class="flex gap-3 justify-center">
+                <button onclick="closeModal()" class="jelly-btn flex-1 bg-slate-200 text-slate-700 py-2.5 rounded-2xl font-bold">继续游戏</button>
+                <button onclick="resetGame()" class="jelly-btn flex-1 bg-rose-500 text-white py-2.5 rounded-2xl font-bold">确定重来</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 关卡知识点小结弹窗 -->
+    <div id="summary-modal" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl p-6 sm:p-8 max-w-lg w-full text-center border-4 border-emerald-400 shadow-2xl animate-bounce-in">
+            <div id="summary-emoji" class="text-6xl mb-2">🎉</div>
+            <h3 id="summary-title" class="fun-title text-2xl sm:text-3xl text-emerald-600 mb-3">太棒了！闯关成功！</h3>
+            <div id="summary-body" class="bg-emerald-50 border-2 border-emerald-200 rounded-2xl p-4 text-left text-slate-700 text-sm sm:text-base space-y-2 mb-6 leading-relaxed">
+                <!-- 知识点总结内容 -->
+            </div>
+            <button id="summary-next-btn" class="jelly-btn w-full bg-gradient-to-r from-emerald-400 to-teal-500 text-white py-3.5 rounded-2xl font-black text-lg tracking-wider">
+                进入下一关 ➔
+            </button>
+        </div>
+    </div>
+
+    <script>
+        /* =========================================================
+           1. 音频引擎（使用 Tone.js 合成童趣音效，无需外部音频文件）
+           ========================================================= */
+        let soundEnabled = true;
+        let synth = null;
+
+        function initAudio() {
+            if (!synth && typeof Tone !== 'undefined') {
+                Tone.start();
+                synth = new Tone.PolySynth(Tone.Synth, {
+                    oscillator: { type: "triangle" },
+                    envelope: { attack: 0.02, decay: 0.1, sustain: 0.1, release: 0.4 }
+                }).toDestination();
+                synth.volume.value = -6;
+            }
+        }
+
+        function playSound(type) {
+            if (!soundEnabled) return;
+            try {
+                initAudio();
+                if (!synth) return;
+                const now = Tone.now();
+                if (type === 'click') {
+                    synth.triggerAttackRelease("C5", "32n", now);
+                } else if (type === 'correct') {
+                    synth.triggerAttackRelease(["C5", "E5", "G5"], "16n", now);
+                    synth.triggerAttackRelease("C6", "8n", now + 0.12);
+                } else if (type === 'wrong') {
+                    synth.triggerAttackRelease(["E3", "Bb2"], "8n", now);
+                } else if (type === 'levelup') {
+                    synth.triggerAttackRelease("C5", "16n", now);
+                    synth.triggerAttackRelease("E5", "16n", now + 0.1);
+                    synth.triggerAttackRelease("G5", "16n", now + 0.2);
+                    synth.triggerAttackRelease("C6", "4n", now + 0.3);
+                }
+            } catch (e) {
+                console.warn("Audio skipped:", e);
+            }
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            const btn = document.getElementById('sound-toggle');
+            btn.textContent = soundEnabled ? '🔊' : '🔇';
+            btn.className = soundEnabled 
+                ? 'jelly-btn bg-sky-400 hover:bg-sky-500 text-white p-2.5 rounded-2xl font-bold text-lg flex items-center justify-center'
+                : 'jelly-btn bg-slate-400 hover:bg-slate-500 text-white p-2.5 rounded-2xl font-bold text-lg flex items-center justify-center';
+            if (soundEnabled) playSound('click');
+            showToast(soundEnabled ? '音效已开启' : '音效已静音', soundEnabled ? '🔊' : '🔇');
+        }
+
+        /* =========================================================
+           2. 全局游戏状态与题库数据
+           ========================================================= */
+        const gameState = {
+            currentLevel: 0, // 0: 首页, 1-4: 关卡, 5: 证书页
+            score: 0,
+            mistakes: 0,
+            studentName: '科学小达人'
+        };
+
+        // 第一关数据：卵生 vs 胎生（涵盖教材所有10种动物）
+        const level1Animals = [
+            { id: 'chicken', name: '鸡', emoji: '🐔', type: 'oviparous', tip: '母鸡会下蛋，小鸡从蛋里孵出来！' },
+            { id: 'cow', name: '牛', emoji: '🐄', type: 'viviparous', tip: '牛妈妈直接生出小牛，一次通常生1只。' },
+            { id: 'duck', name: '鸭', emoji: '🦆', type: 'oviparous', tip: '鸭子会产卵（鸭蛋），属于卵生动物！' },
+            { id: 'cat', name: '猫', emoji: '🐱', type: 'viviparous', tip: '猫妈妈直接生出小猫，还会用乳汁喂养！' },
+            { id: 'fish', name: '鱼', emoji: '🐟', type: 'oviparous', tip: '鱼在水里产下许多鱼卵，属于卵生动物。' },
+            { id: 'sheep', name: '羊', emoji: '🐑', type: 'viviparous', tip: '羊妈妈直接生出小羊羔，是胎生动物！' },
+            { id: 'frog', name: '青蛙', emoji: '🐸', type: 'oviparous', tip: '青蛙一次可以产下一百多个卵呢！' },
+            { id: 'dog', name: '狗', emoji: '🐶', type: 'viviparous', tip: '狗妈妈直接生出小狗，细心照顾幼儿。' },
+            { id: 'snake', name: '蛇', emoji: '🐍', type: 'oviparous', tip: '蛇通过下蛋繁殖后代，是卵生动物！' },
+            { id: 'tiger', name: '老虎', emoji: '🐯', type: 'viviparous', tip: '老虎是胎生动物，直接生出小老虎。' }
+        ];
+
+        // 第二关数据：成长变化（生命周期排序）
+        const level2Cycles = [
+            {
+                id: 'cow',
+                title: '牛的成长变化',
+                similarity: 'similar',
+                similarityText: '长得和妈妈相似 ✅',
+                desc: '小牛刚出生时就和妈妈长得很像，只是体型比较小。',
+                stages: [
+                    { step: 1, name: '小牛', emoji: '🐮' },
+                    { step: 2, name: '成牛', emoji: '🐄' }
+                ]
+            },
+            {
+                id: 'chicken',
+                title: '鸡的成长变化',
+                similarity: 'similar',
+                similarityText: '小鸡和妈妈相似 ✅',
+                desc: '鸡的生命周期：卵 ➔ 小鸡 ➔ 成鸡。小鸡毛茸茸的，和妈妈长得很相似！',
+                stages: [
+                    { step: 1, name: '卵', emoji: '🥚' },
+                    { step: 2, name: '小鸡', emoji: '🐥' },
+                    { step: 3, name: '成鸡', emoji: '🐔' }
+                ]
+            },
+            {
+                id: 'mosquito',
+                title: '蚊子的成长变化',
+                similarity: 'different',
+                similarityText: '长得和妈妈不相似 ❌',
+                desc: '蚊子的生命周期：卵 ➔ 孑孓（幼虫） ➔ 蛹 ➔ 成蚊子。孑孓生活在水里，和妈妈完全不一样！',
+                stages: [
+                    { step: 1, name: '卵', emoji: '🫧' },
+                    { step: 2, name: '孑孓', emoji: '〰️' },
+                    { step: 3, name: '蛹', emoji: '🥜' },
+                    { step: 4, name: '成蚊子', emoji: '🦟' }
+                ]
+            },
+            {
+                id: 'butterfly',
+                title: '蝴蝶的成长变化',
+                similarity: 'different',
+                similarityText: '长得和妈妈不相似 ❌',
+                desc: '蝴蝶的生命周期：卵 ➔ 毛虫（幼虫） ➔ 蛹 ➔ 蝴蝶。毛虫会爬，蝴蝶会飞，长得完全不同！',
+                stages: [
+                    { step: 1, name: '卵', emoji: '⚪' },
+                    { step: 2, name: '毛虫(幼虫)', emoji: '🐛' },
+                    { step: 3, name: '蛹', emoji: '茧' },
+                    { step: 4, name: '蝴蝶', emoji: '🦋' }
+                ]
+            }
+        ];
+
+        // 第三关数据：护卵育儿大匹配
+        const level3Pairs = [
+            { id: 'turtle', animal: '海龟', emoji: '🐢', method: '产卵藏匿', detail: '在沙滩挖洞下卵，用沙子盖好藏起来' },
+            { id: 'hen', animal: '母鸡', emoji: '🐔', method: '孵卵', detail: '用温暖的身体趴在蛋上孵蛋' },
+            { id: 'eagle', animal: '老鹰', emoji: '🦅', method: '守护', detail: '守在鸟巢边，勇敢保护小鸟不被伤害' },
+            { id: 'kangaroo', animal: '袋鼠', emoji: '🦘', method: '育儿袋', detail: '把小宝宝放在肚皮前的育儿袋里照顾' },
+            { id: 'mammal', animal: '猫、狗、牛妈妈', emoji: '🐱🐶🐄', method: '哺乳', detail: '用营养丰富的乳汁喂养幼儿' }
+        ];
+
+        // 第四关数据：科学知识快问快答
+        const level4Questions = [
+            {
+                q: '关于动物产下后代的数量，下面哪一项是正确的？',
+                options: [
+                    '青蛙一次可以产下一百多个卵',
+                    '牛一次通常生 2 - 12 只小牛',
+                    '兔子一次只能生 1 只小兔子',
+                    '胎生动物产下的数量比卵生动物多'
+                ],
+                answer: 0,
+                explain: '青蛙是卵生动物，一次能产下一百多个卵！牛一次通常只生1只小牛，兔子一次生2-12只小兔。'
+            },
+            {
+                q: '兔子是胎生动物，它一次通常能生多少只小兔？',
+                options: [
+                    '一百多只',
+                    '只生 1 只',
+                    '2 - 12 只',
+                    '50 - 80 只'
+                ],
+                answer: 2,
+                explain: '记牢课本例子：牛一次生1只小牛，兔子一次生 2 - 12 只小兔！'
+            },
+            {
+                q: '为什么卵生动物一次要产下很多卵，而胎生动物只生少量幼儿？',
+                options: [
+                    '因为卵生动物喜欢热闹',
+                    '因为卵生动物大多不会照顾幼儿，胎生动物会细心照顾幼儿',
+                    '因为胎生动物没有卵',
+                    '因为卵生动物长得比较大'
+                ],
+                answer: 1,
+                explain: '自然界的智慧：卵生动物产卵多但大多不照顾幼儿，靠数量取胜；胎生动物产仔少，但妈妈会细心照顾宝宝！'
+            },
+            {
+                q: '下面哪组动物的幼儿“长得和妈妈不相似”？',
+                options: [
+                    '小牛和母牛',
+                    '小鸡和母鸡',
+                    '毛虫和蝴蝶、孑孓和蚊子',
+                    '小猫和猫妈妈'
+                ],
+                answer: 2,
+                explain: '蝴蝶的幼虫是毛虫，蚊子的幼虫是孑孓，它们在成长过程中变化很大，长得和妈妈不相似！'
+            },
+            {
+                q: '海龟妈妈把卵产在沙滩挖好的洞里并盖上沙子，这种保护卵的方法叫什么？',
+                options: [
+                    '孵卵',
+                    '育儿袋',
+                    '哺乳',
+                    '产卵藏匿'
+                ],
+                answer: 3,
+                explain: '海龟在沙滩挖洞下卵属于“产卵藏匿”，这样可以躲避天敌发现！'
+            }
+        ];
+
+        /* =========================================================
+           3. 辅助交互工具（提示框、分数更新、关卡圆点）
+           ========================================================= */
+        let toastTimer = null;
+        function showToast(text, icon = '💡') {
+            const box = document.getElementById('toast-box');
+            document.getElementById('toast-text').textContent = text;
+            document.getElementById('toast-icon').textContent = icon;
+            box.classList.remove('opacity-0', 'translate-y-4');
+            box.classList.add('opacity-100', 'translate-y-0');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                box.classList.remove('opacity-100', 'translate-y-0');
+                box.classList.add('opacity-0', 'translate-y-4');
+            }, 2400);
+        }
+
+        function addScore(points) {
+            gameState.score += points;
+            const el = document.getElementById('score-display');
+            el.textContent = gameState.score;
+            el.parentElement.classList.add('scale-110');
+            setTimeout(() => el.parentElement.classList.remove('scale-110'), 200);
+        }
+
+        function updateProgressDots(level) {
+            const indicator = document.getElementById('level-indicator');
+            if (level >= 1 && level <= 4) {
+                indicator.classList.remove('hidden');
+                indicator.classList.add('flex');
+            } else {
+                indicator.classList.add('hidden');
+                indicator.classList.remove('flex');
+            }
+            for (let i = 1; i <= 4; i++) {
+                const dot = document.getElementById(`dot-${i}`);
+                if (!dot) continue;
+                if (i < level) {
+                    dot.className = 'w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold bg-emerald-500 text-white shadow';
+                    dot.textContent = '✓';
+                } else if (i === level) {
+                    dot.className = 'w-8 h-8 rounded-full flex items-center justify-center text-sm font-black bg-amber-400 text-amber-950 ring-4 ring-amber-200';
+                    dot.textContent = i;
+                } else {
+                    dot.className = 'w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold bg-slate-200 text-slate-500';
+                    dot.textContent = i;
+                }
+            }
+        }
+
+        function showLevelSummary(emoji, title, htmlContent, nextCallback) {
+            playSound('levelup');
+            document.getElementById('summary-emoji').textContent = emoji;
+            document.getElementById('summary-title').textContent = title;
+            document.getElementById('summary-body').innerHTML = htmlContent;
+            const btn = document.getElementById('summary-next-btn');
+            btn.onclick = () => {
+                document.getElementById('summary-modal').classList.add('hidden');
+                document.getElementById('summary-modal').classList.remove('flex');
+                nextCallback();
+            };
+            document.getElementById('summary-modal').classList.remove('hidden');
+            document.getElementById('summary-modal').classList.add('flex');
+        }
+
+        function confirmRestart() {
+            playSound('click');
+            document.getElementById('modal-overlay').classList.remove('hidden');
+            document.getElementById('modal-overlay').classList.add('flex');
+        }
+
+        function closeModal() {
+            playSound('click');
+            document.getElementById('modal-overlay').classList.add('hidden');
+            document.getElementById('modal-overlay').classList.remove('flex');
+        }
+
+        function resetGame() {
+            closeModal();
+            gameState.score = 0;
+            gameState.mistakes = 0;
+            gameState.currentLevel = 0;
+            document.getElementById('score-display').textContent = '0';
+            renderStartScreen();
+        }
+
+        /* =========================================================
+           4. 界面渲染：欢迎首页
+           ========================================================= */
+        function renderStartScreen() {
+            updateProgressDots(0);
+            const stage = document.getElementById('game-stage');
+            stage.innerHTML = `
+                <div class="bg-white/95 rounded-3xl p-6 sm:p-10 shadow-xl border-4 border-amber-300 text-center animate-bounce-in">
+                    <div class="flex justify-center gap-3 sm:gap-5 text-4xl sm:text-6xl mb-4">
+                        <span class="animate-float" style="animation-delay:0s">🐢</span>
+                        <span class="animate-float" style="animation-delay:0.3s">🐔</span>
+                        <span class="animate-float" style="animation-delay:0.6s">🦋</span>
+                        <span class="animate-float" style="animation-delay:0.9s">🦘</span>
+                        <span class="animate-float" style="animation-delay:1.2s">🐯</span>
+                    </div>
+                    <h2 class="fun-title text-3xl sm:text-5xl text-emerald-600 mb-3">《单元四：动物》闯关大冒险</h2>
+                    <p class="text-slate-600 text-base sm:text-lg max-w-2xl mx-auto mb-6 font-medium">
+                        欢迎来到动物王国！完成四大科学挑战，复习动物的<span class="text-amber-600 font-bold">繁殖方式</span>、<span class="text-sky-600 font-bold">成长变化</span>与<span class="text-rose-500 font-bold">护卵育儿方法</span>，赢取专属荣誉证书吧！
+                    </p>
+
+                    <!-- 输入名字 -->
+                    <div class="max-w-xs mx-auto mb-6">
+                        <label class="block text-sm font-bold text-slate-500 mb-1.5">请输入你的名字（印在荣誉证书上）：</label>
+                        <input id="player-name-input" type="text" maxlength="12" value="${gameState.studentName}" placeholder="例如：陈小明"
+                            class="w-full text-center font-bold text-lg px-4 py-2.5 rounded-2xl border-3 border-emerald-300 focus:border-emerald-500 focus:outline-none bg-emerald-50/50 text-emerald-900">
+                    </div>
+
+                    <!-- 四大关卡预览卡片 -->
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-8 text-left">
+                        <div class="bg-amber-50 border-2 border-amber-200 p-3 rounded-2xl">
+                            <div class="text-2xl mb-1">🥚 第一关</div>
+                            <div class="font-bold text-amber-800 text-sm">繁殖方式分类</div>
+                            <div class="text-xs text-slate-500 mt-0.5">卵生 vs 胎生</div>
+                        </div>
+                        <div class="bg-sky-50 border-2 border-sky-200 p-3 rounded-2xl">
+                            <div class="text-2xl mb-1">🐛 第二关</div>
+                            <div class="font-bold text-sky-800 text-sm">成长变化连连排</div>
+                            <div class="text-xs text-slate-500 mt-0.5">生命周期排序</div>
+                        </div>
+                        <div class="bg-rose-50 border-2 border-rose-200 p-3 rounded-2xl">
+                            <div class="text-2xl mb-1">🦘 第三关</div>
+                            <div class="font-bold text-rose-800 text-sm">护卵育儿大匹配</div>
+                            <div class="text-xs text-slate-500 mt-0.5">保护幼儿的方法</div>
+                        </div>
+                        <div class="bg-purple-50 border-2 border-purple-200 p-3 rounded-2xl">
+                            <div class="text-2xl mb-1">🏆 第四关</div>
+                            <div class="font-bold text-purple-800 text-sm">科学快问快答</div>
+                            <div class="text-xs text-slate-500 mt-0.5">综合挑战拿证书</div>
+                        </div>
+                    </div>
+
+                    <button onclick="startGame()" class="jelly-btn bg-gradient-to-r from-amber-400 via-orange-400 to-rose-400 text-white fun-title text-2xl sm:text-3xl px-10 py-4 rounded-full tracking-widest">
+                        🚀 开始闯关！
+                    </button>
+                </div>
+            `;
+        }
+
+        function startGame() {
+            const input = document.getElementById('player-name-input');
+            if (input && input.value.trim()) {
+                gameState.studentName = input.value.trim();
+            }
+            playSound('levelup');
+            startLevel1();
+        }
+
+        /* =========================================================
+           5. 第一关：繁殖方式分类大作战（卵生 vs 胎生）
+           ========================================================= */
+        let l1Queue = [];
+        let l1Current = null;
+
+        function startLevel1() {
+            gameState.currentLevel = 1;
+            updateProgressDots(1);
+            // 打乱动物顺序
+            l1Queue = [...level1Animals].sort(() => Math.random() - 0.5);
+            renderLevel1();
+        }
+
+        function renderLevel1() {
+            l1Current = l1Queue[0];
+            const completedCount = level1Animals.length - l1Queue.length;
+            const stage = document.getElementById('game-stage');
+
+            stage.innerHTML = `
+                <div class="bg-white/95 rounded-3xl p-5 sm:p-8 shadow-xl border-4 border-amber-300 animate-bounce-in">
+                    <!-- 关卡标题栏 -->
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b-2 border-amber-100">
+                        <div>
+                            <span class="bg-amber-400 text-amber-950 text-xs font-black px-3 py-1 rounded-full">第一关</span>
+                            <h2 class="fun-title text-2xl sm:text-3xl text-amber-700 inline-block ml-2">繁殖方式分类大作战</h2>
+                        </div>
+                        <div class="text-sm font-bold text-slate-500 bg-slate-100 px-3 py-1 rounded-xl">
+                            进度：<span class="text-amber-600 font-black">${completedCount}</span> / ${level1Animals.length}
+                        </div>
+                    </div>
+
+                    <p class="text-center text-slate-600 font-bold mb-5 text-sm sm:text-base">
+                        👇 请把下面的小动物送回正确的阵营（可<span class="text-amber-600">拖拽卡片</span>或直接<span class="text-sky-600">点击下方阵营</span>）：
+                    </p>
+
+                    <!-- 当前待分类动物卡片 -->
+                    <div class="flex justify-center mb-6">
+                        <div id="l1-card" draggable="true" ondragstart="onL1DragStart(event)"
+                            class="cursor-grab active:cursor-grabbing bg-gradient-to-b from-yellow-50 to-amber-100 border-4 border-amber-400 rounded-3xl p-5 sm:p-6 w-48 sm:w-56 text-center shadow-lg transform transition hover:scale-105">
+                            <div class="text-6xl sm:text-7xl mb-2">${l1Current.emoji}</div>
+                            <div class="fun-title text-2xl sm:text-3xl text-slate-800">${l1Current.name}</div>
+                            <div class="text-xs text-amber-700 font-bold mt-1">它是卵生还是胎生？</div>
+                        </div>
+                    </div>
+
+                    <!-- 两大阵营投放区 -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
+                        <!-- 卵生阵营 -->
+                        <div onclick="checkLevel1('oviparous')" 
+                            ondragover="allowDrop(event)" ondragleave="leaveDrop(event)" ondrop="dropLevel1(event, 'oviparous')"
+                            class="jelly-btn cursor-pointer bg-sky-50 hover:bg-sky-100 border-4 border-dashed border-sky-400 rounded-3xl p-5 text-center transition">
+                            <div class="text-4xl sm:text-5xl mb-2">🥚🪺</div>
+                            <h3 class="fun-title text-2xl text-sky-700 mb-1">卵生动物</h3>
+                            <p class="text-xs sm:text-sm text-sky-800 font-bold bg-sky-200/60 rounded-xl py-1.5 px-2">
+                                动物下蛋，宝宝从蛋里孵出来
+                            </p>
+                            <p class="text-xs text-slate-500 mt-2">规律：产下数量多，但大多不会照顾幼儿</p>
+                        </div>
+
+                        <!-- 胎生阵营 -->
+                        <div onclick="checkLevel1('viviparous')" 
+                            ondragover="allowDrop(event)" ondragleave="leaveDrop(event)" ondrop="dropLevel1(event, 'viviparous')"
+                            class="jelly-btn cursor-pointer bg-rose-50 hover:bg-rose-100 border-4 border-dashed border-rose-400 rounded-3xl p-5 text-center transition">
+                            <div class="text-4xl sm:text-5xl mb-2">🍼🐾</div>
+                            <h3 class="fun-title text-2xl text-rose-700 mb-1">胎生动物</h3>
+                            <p class="text-xs sm:text-sm text-rose-800 font-bold bg-rose-200/60 rounded-xl py-1.5 px-2">
+                                动物直接生出幼儿
+                            </p>
+                            <p class="text-xs text-slate-500 mt-2">规律：产下数量少，但会细心照顾幼儿</p>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function onL1DragStart(e) {
+            e.dataTransfer.setData('text/plain', l1Current.id);
+        }
+        function allowDrop(e) {
+            e.preventDefault();
+            e.currentTarget.classList.add('drag-over');
+        }
+        function leaveDrop(e) {
+            e.currentTarget.classList.remove('drag-over');
+        }
+        function dropLevel1(e, chosenType) {
+            e.preventDefault();
+            e.currentTarget.classList.remove('drag-over');
+            checkLevel1(chosenType);
+        }
+
+        function checkLevel1(chosenType) {
+            if (!l1Current) return;
+            const card = document.getElementById('l1-card');
+            if (l1Current.type === chosenType) {
+                playSound('correct');
+                addScore(10);
+                showToast(`答对啦！${l1Current.tip}`, '🌟');
+                l1Queue.shift();
+                if (l1Queue.length === 0) {
+                    setTimeout(() => {
+                        showLevelSummary(
+                            '🥚🐾',
+                            '第一关通关！繁殖规律记牢啦！',
+                            `
+                            <p>✅ <b>卵生动物</b>（鸡、鸭、鱼、青蛙、蛇）：下蛋繁殖，一次会下<b>很多卵</b>，但大多<b>不会照顾幼儿</b>。</p>
+                            <p>✅ <b>胎生动物</b>（牛、羊、猫、狗、老虎）：直接生出幼儿，一次通常只生<b>少量幼儿</b>，但会<b>细心照顾幼儿</b>。</p>
+                            `,
+                            startLevel2
+                        );
+                    }, 500);
+                } else {
+                    renderLevel1();
+                }
+            } else {
+                playSound('wrong');
+                gameState.mistakes++;
+                card.classList.remove('animate-shake');
+                void card.offsetWidth;
+                card.classList.add('animate-shake');
+                showToast(`再想想哦！${l1Current.name}是下蛋还是直接生宝宝呢？`, '🤔');
+            }
+        }
+
+        /* =========================================================
+           6. 第二关：成长变化连连排（生命周期排序 + 相似判断）
+           ========================================================= */
+        let l2Index = 0;
+        let l2ShuffledPool = [];
+        let l2PlacedSlots = [];
+        let l2OrderSolved = false;
+
+        function startLevel2() {
+            gameState.currentLevel = 2;
+            updateProgressDots(2);
+            l2Index = 0;
+            loadLevel2Question();
+        }
+
+        function loadLevel2Question() {
+            const item = level2Cycles[l2Index];
+            l2OrderSolved = false;
+            l2PlacedSlots = new Array(item.stages.length).fill(null);
+            // 打乱阶段卡片顺序（确保不与原顺序完全一致）
+            l2ShuffledPool = [...item.stages].sort(() => Math.random() - 0.5);
+            if (l2ShuffledPool.length > 1 && l2ShuffledPool.every((s, idx) => s.step === item.stages[idx].step)) {
+                l2ShuffledPool.reverse();
+            }
+            renderLevel2();
+        }
+
+        function renderLevel2() {
+            const item = level2Cycles[l2Index];
+            const stage = document.getElementById('game-stage');
+
+            // 生成目标插槽 HTML
+            let slotsHtml = '';
+            item.stages.forEach((st, idx) => {
+                const placed = l2PlacedSlots[idx];
+                slotsHtml += `
+                    <div class="flex items-center">
+                        <div onclick="removeL2Slot(${idx})"
+                            class="cursor-pointer w-24 h-28 sm:w-28 sm:h-32 rounded-2xl border-4 ${placed ? 'border-sky-500 bg-sky-50 shadow-md' : 'border-dashed border-slate-300 bg-slate-50'} flex flex-col items-center justify-center p-2 transition hover:scale-105">
+                            ${placed ? `
+                                <span class="text-xs font-black text-sky-600 mb-1">第 ${idx + 1} 步</span>
+                                <span class="text-3xl sm:text-4xl mb-1">${placed.emoji === '茧' ? '🤎' : placed.emoji}</span>
+                                <span class="font-bold text-xs sm:text-sm text-slate-800">${placed.name}</span>
+                            ` : `
+                                <span class="text-xs font-bold text-slate-400">第 ${idx + 1} 步</span>
+                                <span class="text-2xl text-slate-300 my-1">?</span>
+                                <span class="text-[11px] text-slate-400">点击卡片填入</span>
+                            `}
+                        </div>
+                        ${idx < item.stages.length - 1 ? '<span class="text-xl sm:text-2xl font-black text-sky-400 mx-1 sm:mx-2">➔</span>' : ''}
+                    </div>
+                `;
+            });
+
+            // 生成待选卡片池 HTML
+            let poolHtml = '';
+            l2ShuffledPool.forEach((card, pIdx) => {
+                const isUsed = l2PlacedSlots.some(s => s && s.step === card.step);
+                poolHtml += `
+                    <button ${isUsed ? 'disabled' : ''} onclick="pickL2Card(${pIdx})"
+                        class="jelly-btn ${isUsed ? 'opacity-30 cursor-not-allowed bg-slate-200 border-slate-300' : 'bg-amber-50 hover:bg-amber-100 border-amber-400'} border-3 rounded-2xl p-3 sm:p-4 w-24 sm:w-28 flex flex-col items-center justify-center">
+                        <span class="text-3xl sm:text-4xl mb-1">${card.emoji === '茧' ? '🤎' : card.emoji}</span>
+                        <span class="font-bold text-xs sm:text-sm text-slate-800">${card.name}</span>
+                    </button>
+                `;
+            });
+
+            stage.innerHTML = `
+                <div class="bg-white/95 rounded-3xl p-5 sm:p-8 shadow-xl border-4 border-sky-300 animate-bounce-in">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b-2 border-sky-100">
+                        <div>
+                            <span class="bg-sky-400 text-white text-xs font-black px-3 py-1 rounded-full">第二关</span>
+                            <h2 class="fun-title text-2xl sm:text-3xl text-sky-700 inline-block ml-2">成长变化连连排</h2>
+                        </div>
+                        <div class="text-sm font-bold text-slate-500 bg-slate-100 px-3 py-1 rounded-xl">
+                            动物进度：<span class="text-sky-600 font-black">${l2Index + 1}</span> / ${level2Cycles.length}
+                        </div>
+                    </div>
+
+                    <div class="text-center mb-4">
+                        <h3 class="fun-title text-xl sm:text-2xl text-slate-800">【${item.title}】</h3>
+                        <p class="text-xs sm:text-sm text-slate-500 font-bold mt-1">
+                            ${!l2OrderSolved ? '第一步：请按从幼到大的成长顺序点击下方卡片（点击已填槽位可撤回）' : '第二步：顺序排对啦！请判断它的幼儿和妈妈长得相似吗？'}
+                        </p>
+                    </div>
+
+                    <!-- 成长顺序槽位区 -->
+                    <div class="flex flex-wrap items-center justify-center gap-y-3 my-5 p-4 bg-sky-50/60 rounded-3xl border-2 border-sky-200">
+                        ${slotsHtml}
+                    </div>
+
+                    ${!l2OrderSolved ? `
+                        <!-- 待选卡片区 -->
+                        <div class="flex flex-wrap items-center justify-center gap-3 sm:gap-4 mt-4">
+                            ${poolHtml}
+                        </div>
+                    ` : `
+                        <!-- 相似性判断区 -->
+                        <div class="mt-6 bg-amber-50 border-2 border-amber-300 rounded-2xl p-4 text-center animate-bounce-in">
+                            <p class="font-bold text-slate-700 mb-3 text-sm sm:text-base">
+                                🤔 观察一下：<b>${item.stages[0].name === '卵' ? item.stages[1].name : item.stages[0].name}</b> 和 <b>${item.stages[item.stages.length - 1].name}</b> 长得相似吗？
+                            </p>
+                            <div class="flex flex-col sm:flex-row gap-3 justify-center max-w-md mx-auto">
+                                <button onclick="checkL2Similarity('similar')" class="jelly-btn flex-1 bg-emerald-500 hover:bg-emerald-600 text-white py-3 px-4 rounded-2xl font-bold text-sm sm:text-base">
+                                    😊 长得和妈妈相似
+                                </button>
+                                <button onclick="checkL2Similarity('different')" class="jelly-btn flex-1 bg-purple-500 hover:bg-purple-600 text-white py-3 px-4 rounded-2xl font-bold text-sm sm:text-base">
+                                    😲 长得和妈妈不相似
+                                </button>
+                            </div>
+                        </div>
+                    `}
+                </div>
+            `;
+        }
+
+        function pickL2Card(poolIdx) {
+            if (l2OrderSolved) return;
+            const card = l2ShuffledPool[poolIdx];
+            const emptyIdx = l2PlacedSlots.findIndex(s => s === null);
+            if (emptyIdx === -1) return;
+
+            playSound('click');
+            l2PlacedSlots[emptyIdx] = card;
+
+            // 检查是否全部填满
+            if (!l2PlacedSlots.includes(null)) {
+                const isCorrect = l2PlacedSlots.every((slot, idx) => slot.step === idx + 1);
+                if (isCorrect) {
+                    playSound('correct');
+                    addScore(15);
+                    l2OrderSolved = true;
+                    showToast('太棒了！成长顺序完全正确！请继续回答下面的小问题~', '🎉');
+                } else {
+                    playSound('wrong');
+                    gameState.mistakes++;
+                    showToast('顺序好像不对哦，再重新排一排吧！', '😅');
+                    setTimeout(() => {
+                        l2PlacedSlots.fill(null);
+                        renderLevel2();
+                    }, 700);
+                }
+            }
+            renderLevel2();
+        }
+
+        function removeL2Slot(slotIdx) {
+            if (l2OrderSolved || !l2PlacedSlots[slotIdx]) return;
+            playSound('click');
+            l2PlacedSlots[slotIdx] = null;
+            renderLevel2();
+        }
+
+        function checkL2Similarity(choice) {
+            const item = level2Cycles[l2Index];
+            if (item.similarity === choice) {
+                playSound('correct');
+                addScore(10);
+                showToast(`回答正确！${item.desc}`, '🌟');
+                l2Index++;
+                if (l2Index >= level2Cycles.length) {
+                    setTimeout(() => {
+                        showLevelSummary(
+                            '🦋🐔',
+                            '第二关通关！成长变化全掌握！',
+                            `
+                            <p>✅ <b>长得和妈妈相似</b>：小牛 ➔ 成牛；卵 ➔ 小鸡 ➔ 成鸡。</p>
+                            <p>✅ <b>长得和妈妈不相似</b>：蚊子（卵 ➔ 孑孓 ➔ 蛹 ➔ 成蚊子）；蝴蝶（卵 ➔ 毛虫/幼虫 ➔ 蛹 ➔ 蝴蝶）。</p>
+                            `,
+                            startLevel3
+                        );
+                    }, 600);
+                } else {
+                    setTimeout(loadLevel2Question, 600);
+                }
+            } else {
+                playSound('wrong');
+                gameState.mistakes++;
+                showToast('仔细对比一下幼儿和妈妈的样子哦！', '🧐');
+            }
+        }
+
+        /* =========================================================
+           7. 第三关：护卵育儿大匹配（保护卵和幼儿的方法）
+           ========================================================= */
+        let l3SelectedAnimal = null;
+        let l3MatchedIds = [];
+        let l3RightMethods = [];
+
+        function startLevel3() {
+            gameState.currentLevel = 3;
+            updateProgressDots(3);
+            l3SelectedAnimal = null;
+            l3MatchedIds = [];
+            l3RightMethods = [...level3Pairs].sort(() => Math.random() - 0.5);
+            renderLevel3();
+        }
+
+        function renderLevel3() {
+            const stage = document.getElementById('game-stage');
+
+            let leftHtml = '';
+            level3Pairs.forEach(item => {
+                const isMatched = l3MatchedIds.includes(item.id);
+                const isSelected = l3SelectedAnimal === item.id;
+                leftHtml += `
+                    <button ${isMatched ? 'disabled' : ''} onclick="selectL3Animal('${item.id}')"
+                        class="jelly-btn w-full p-3 sm:p-4 rounded-2xl border-3 flex items-center justify-between transition text-left
+                        ${isMatched ? 'bg-emerald-100 border-emerald-400 opacity-60 cursor-default' : 
+                          isSelected ? 'bg-amber-200 border-amber-500 ring-4 ring-amber-200 scale-[1.02]' : 'bg-white hover:bg-rose-50 border-rose-300'}">
+                        <div class="flex items-center gap-2 sm:gap-3">
+                            <span class="text-2xl sm:text-3xl">${item.emoji}</span>
+                            <span class="font-black text-sm sm:text-base text-slate-800">${item.animal}</span>
+                        </div>
+                        <span class="text-lg">${isMatched ? '✅' : isSelected ? '👈' : '⚪'}</span>
+                    </button>
+                `;
+            });
+
+            let rightHtml = '';
+            l3RightMethods.forEach(item => {
+                const isMatched = l3MatchedIds.includes(item.id);
+                rightHtml += `
+                    <button ${isMatched ? 'disabled' : ''} onclick="selectL3Method('${item.id}')"
+                        class="jelly-btn w-full p-3 sm:p-3.5 rounded-2xl border-3 transition text-left
+                        ${isMatched ? 'bg-emerald-100 border-emerald-400 opacity-60 cursor-default' : 'bg-white hover:bg-sky-50 border-sky-300'}">
+                        <div class="flex items-center justify-between">
+                            <span class="font-black text-sm sm:text-base text-sky-700">【${item.method}】</span>
+                            ${isMatched ? '<span class="text-xs bg-emerald-500 text-white px-2 py-0.5 rounded-full">已配对</span>' : ''}
+                        </div>
+                        <p class="text-xs sm:text-sm text-slate-600 mt-1 font-medium">${item.detail}</p>
+                    </button>
+                `;
+            });
+
+            stage.innerHTML = `
+                <div class="bg-white/95 rounded-3xl p-5 sm:p-8 shadow-xl border-4 border-rose-300 animate-bounce-in">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b-2 border-rose-100">
+                        <div>
+                            <span class="bg-rose-400 text-white text-xs font-black px-3 py-1 rounded-full">第三关</span>
+                            <h2 class="fun-title text-2xl sm:text-3xl text-rose-700 inline-block ml-2">护卵育儿大匹配</h2>
+                        </div>
+                        <div class="text-sm font-bold text-slate-500 bg-slate-100 px-3 py-1 rounded-xl">
+                            已匹配：<span class="text-rose-600 font-black">${l3MatchedIds.length}</span> / ${level3Pairs.length}
+                        </div>
+                    </div>
+
+                    <p class="text-center text-slate-600 font-bold mb-5 text-sm sm:text-base">
+                        👆 先点击左侧的<span class="text-rose-600">动物妈妈</span>，再点击右侧对应的<span class="text-sky-600">保护方法</span>进行连线配对！
+                    </p>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6 items-center">
+                        <div class="space-y-2.5 bg-rose-50/70 p-3 sm:p-4 rounded-3xl border-2 border-rose-200">
+                            <div class="text-center font-black text-rose-700 text-sm mb-1">🐾 动物爸爸/妈妈</div>
+                            ${leftHtml}
+                        </div>
+                        <div class="space-y-2.5 bg-sky-50/70 p-3 sm:p-4 rounded-3xl border-2 border-sky-200">
+                            <div class="text-center font-black text-sky-700 text-sm mb-1">🛡️ 保护卵和幼儿的方法</div>
+                            ${rightHtml}
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function selectL3Animal(id) {
+            playSound('click');
+            l3SelectedAnimal = id;
+            renderLevel3();
+        }
+
+        function selectL3Method(methodId) {
+            if (!l3SelectedAnimal) {
+                showToast('请先在左边选择一种动物哦！', '👈');
+                return;
+            }
+            if (l3SelectedAnimal === methodId) {
+                playSound('correct');
+                addScore(15);
+                const pair = level3Pairs.find(p => p.id === methodId);
+                l3MatchedIds.push(methodId);
+                l3SelectedAnimal = null;
+                showToast(`配对成功！${pair.animal} ➔ ${pair.method}`, '💖');
+                renderLevel3();
+
+                if (l3MatchedIds.length === level3Pairs.length) {
+                    setTimeout(() => {
+                        showLevelSummary(
+                            '🛡️🦘',
+                            '第三关通关！护卵育儿小专家！',
+                            `
+                            <ul class="space-y-1.5 text-xs sm:text-sm">
+                                <li>🐢 <b>产卵藏匿</b>：海龟在沙滩挖洞下卵。</li>
+                                <li>🐔 <b>孵卵</b>：母鸡用身体孵蛋。</li>
+                                <li>🦅 <b>守护</b>：老鹰守在巢边，保护小鸟。</li>
+                                <li>🦘 <b>育儿袋</b>：袋鼠把小宝宝放在育儿袋。</li>
+                                <li>🐱 <b>哺乳</b>：猫、狗、牛妈妈用乳汁喂养幼儿。</li>
+                            </ul>
+                            `,
+                            startLevel4
+                        );
+                    }, 600);
+                }
+            } else {
+                playSound('wrong');
+                gameState.mistakes++;
+                showToast('这个方法和选中的动物不匹配哦，再试一次！', '❌');
+                l3SelectedAnimal = null;
+                renderLevel3();
+            }
+        }
+
+        /* =========================================================
+           8. 第四关：科学知识快问快答（综合挑战）
+           ========================================================= */
+        let l4QIndex = 0;
+        let l4Answered = false;
+
+        function startLevel4() {
+            gameState.currentLevel = 4;
+            updateProgressDots(4);
+            l4QIndex = 0;
+            l4Answered = false;
+            renderLevel4();
+        }
+
+        function renderLevel4() {
+            const qObj = level4Questions[l4QIndex];
+            const stage = document.getElementById('game-stage');
+            const optionLabels = ['A', 'B', 'C', 'D'];
+
+            let optionsHtml = '';
+            qObj.options.forEach((opt, idx) => {
+                optionsHtml += `
+                    <button id="l4-opt-${idx}" onclick="answerLevel4(${idx})"
+                        class="jelly-btn w-full text-left p-4 rounded-2xl border-3 border-purple-200 bg-white hover:bg-purple-50 flex items-center gap-3 transition">
+                        <span class="w-8 h-8 rounded-xl bg-purple-500 text-white font-black flex items-center justify-center shrink-0">
+                            ${optionLabels[idx]}
+                        </span>
+                        <span class="font-bold text-slate-800 text-sm sm:text-base">${opt}</span>
+                    </button>
+                `;
+            });
+
+            stage.innerHTML = `
+                <div class="bg-white/95 rounded-3xl p-5 sm:p-8 shadow-xl border-4 border-purple-300 animate-bounce-in">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b-2 border-purple-100">
+                        <div>
+                            <span class="bg-purple-500 text-white text-xs font-black px-3 py-1 rounded-full">第四关 · 终极挑战</span>
+                            <h2 class="fun-title text-2xl sm:text-3xl text-purple-700 inline-block ml-2">科学知识快问快答</h2>
+                        </div>
+                        <div class="text-sm font-bold text-slate-500 bg-slate-100 px-3 py-1 rounded-xl">
+                            第 <span class="text-purple-600 font-black">${l4QIndex + 1}</span> / ${level4Questions.length} 题
+                        </div>
+                    </div>
+
+                    <!-- 题干卡片 -->
+                    <div class="bg-gradient-to-r from-purple-50 to-indigo-50 border-2 border-purple-200 rounded-2xl p-5 mb-5">
+                        <div class="text-xs font-black text-purple-500 mb-1">💡 科学小侦探考考你：</div>
+                        <h3 class="font-black text-lg sm:text-xl text-slate-800 leading-snug">${qObj.q}</h3>
+                    </div>
+
+                    <!-- 选项列表 -->
+                    <div class="space-y-3">
+                        ${optionsHtml}
+                    </div>
+
+                    <!-- 解析与下一题按钮区 -->
+                    <div id="l4-feedback" class="hidden mt-5 p-4 rounded-2xl border-2 animate-bounce-in">
+                        <p id="l4-explain" class="text-sm sm:text-base font-bold mb-3"></p>
+                        <button onclick="nextLevel4Question()" class="jelly-btn w-full bg-purple-600 hover:bg-purple-700 text-white py-3 rounded-2xl font-black text-base">
+                            ${l4QIndex < level4Questions.length - 1 ? '下一题 ➔' : '🏆 领取“小小动物学家”荣誉证书！'}
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function answerLevel4(chosenIdx) {
+            if (l4Answered) return;
+            l4Answered = true;
+            const qObj = level4Questions[l4QIndex];
+            const isCorrect = chosenIdx === qObj.answer;
+
+            // 禁用所有按钮并高亮对错
+            qObj.options.forEach((_, idx) => {
+                const btn = document.getElementById(`l4-opt-${idx}`);
+                btn.disabled = true;
+                if (idx === qObj.answer) {
+                    btn.className = 'w-full text-left p-4 rounded-2xl border-3 border-emerald-500 bg-emerald-100 flex items-center gap-3';
+                } else if (idx === chosenIdx && !isCorrect) {
+                    btn.className = 'w-full text-left p-4 rounded-2xl border-3 border-rose-500 bg-rose-100 flex items-center gap-3 animate-shake';
+                } else {
+                    btn.className = 'w-full text-left p-4 rounded-2xl border-3 border-slate-200 bg-slate-50 opacity-50 flex items-center gap-3';
+                }
+            });
+
+            const fbBox = document.getElementById('l4-feedback');
+            const expText = document.getElementById('l4-explain');
+            fbBox.classList.remove('hidden');
+
+            if (isCorrect) {
+                playSound('correct');
+                addScore(20);
+                fbBox.className = 'mt-5 p-4 rounded-2xl border-2 border-emerald-400 bg-emerald-50 text-emerald-900 animate-bounce-in';
+                expText.innerHTML = `🎉 <b>回答正确！+20分</b><br>📖 解析：${qObj.explain}`;
+            } else {
+                playSound('wrong');
+                gameState.mistakes++;
+                fbBox.className = 'mt-5 p-4 rounded-2xl border-2 border-rose-400 bg-rose-50 text-rose-900 animate-bounce-in';
+                expText.innerHTML = `💡 <b>差一点点哦！</b><br>📖 解析：${qObj.explain}`;
+            }
+        }
+
+        function nextLevel4Question() {
+            playSound('click');
+            l4QIndex++;
+            l4Answered = false;
+            if (l4QIndex < level4Questions.length) {
+                renderLevel4();
+            } else {
+                renderCertificate();
+            }
+        }
+
+        /* =========================================================
+           9. 荣誉证书页面（星级评价 + 单元核心知识点总结）
+           ========================================================= */
+        function renderCertificate() {
+            gameState.currentLevel = 5;
+            updateProgressDots(5);
+            playSound('levelup');
+
+            // 满分计算：第一关 10*10=100 + 第二关 4*25=100 + 第三关 5*15=75 + 第四关 5*20=100 = 375分
+            let stars = '⭐⭐⭐';
+            let rankTitle = '金牌小小动物学家';
+            if (gameState.mistakes > 6) {
+                stars = '⭐';
+                rankTitle = '勤奋科学小探索者';
+            } else if (gameState.mistakes > 2) {
+                stars = '⭐⭐';
+                rankTitle = '银牌小小动物学家';
+            }
+
+            const today = new Date();
+            const dateStr = `${today.getFullYear()}年${today.getMonth() + 1}月${today.getDate()}日`;
+
+            const stage = document.getElementById('game-stage');
+            stage.innerHTML = `
+                <div class="certificate-border rounded-3xl p-6 sm:p-10 text-center animate-bounce-in relative overflow-hidden">
+                    <!-- 装饰角标 -->
+                    <div class="text-4xl sm:text-5xl mb-2">🏆</div>
+                    <h2 class="fun-title text-3xl sm:text-5xl text-amber-600 mb-1">荣誉证书</h2>
+                    <p class="text-xs sm:text-sm font-bold text-amber-800/70 tracking-widest mb-4">小学科学 ·《单元四：动物》通关认证</p>
+
+                    <div class="my-4 py-3 px-4 bg-amber-100/70 rounded-2xl border-2 border-amber-300 inline-block">
+                        <span class="text-slate-700 font-bold text-base sm:text-lg">授予：</span>
+                        <span class="fun-title text-2xl sm:text-3xl text-emerald-700 underline decoration-amber-400 decoration-4 px-2">${gameState.studentName}</span>
+                        <span class="text-slate-700 font-bold text-base sm:text-lg">同学</span>
+                    </div>
+
+                    <p class="text-slate-700 font-bold text-sm sm:text-base mb-3">
+                        在《单元四：动物》互动闯关复习中表现优异，荣获
+                        <span class="text-rose-600 font-black">“${rankTitle}”</span>称号！
+                    </p>
+
+                    <!-- 星级与总分展示 -->
+                    <div class="flex flex-wrap justify-center gap-4 mb-6">
+                        <div class="bg-white border-2 border-amber-300 px-5 py-2 rounded-2xl shadow-sm">
+                            <div class="text-xs text-slate-400 font-bold">星级评价</div>
+                            <div class="text-2xl sm:text-3xl mt-0.5">${stars}</div>
+                        </div>
+                        <div class="bg-white border-2 border-amber-300 px-5 py-2 rounded-2xl shadow-sm">
+                            <div class="text-xs text-slate-400 font-bold">闯关总得分</div>
+                            <div class="text-2xl sm:text-3xl font-black text-amber-600 mt-0.5">${gameState.score} 分</div>
+                        </div>
+                    </div>
+
+                    <!-- 单元核心知识点总结卡片 -->
+                    <div class="bg-emerald-50/90 border-2 border-emerald-300 rounded-2xl p-4 sm:p-5 text-left max-w-2xl mx-auto mb-6">
+                        <h3 class="fun-title text-lg sm:text-xl text-emerald-700 mb-2 flex items-center gap-2">
+                            <span>📚</span> 单元四：核心科学笔记总结
+                        </h3>
+                        <ul class="space-y-1.5 text-xs sm:text-sm text-slate-700 font-medium">
+                            <li>1️⃣ <b>两种繁殖方式</b>：<b>卵生</b>（鸡、鸭、鱼、青蛙、蛇）和<b>胎生</b>（牛、羊、猫、狗、老虎）。</li>
+                            <li>2️⃣ <b>产下数量与照顾</b>：卵生动物产下<b>很多卵</b>（如青蛙一百多个卵），但大多不照顾幼儿；胎生动物产下<b>幼儿少</b>（如牛1只、兔子2-12只），但会细心照顾幼儿。</li>
+                            <li>3️⃣ <b>成长变化</b>：动物在成长过程中会发生变化（如蝴蝶：卵➔毛虫➔蛹➔蝴蝶；蚊子：卵➔孑孓➔蛹➔成蚊子）。</li>
+                            <li>4️⃣ <b>与妈妈是否相似</b>：有些幼儿和妈妈长得<b>相似</b>（小牛、小鸡），有些则<b>不同</b>（毛虫和蝴蝶、孑孓和蚊子）。</li>
+                            <li>5️⃣ <b>保护卵和幼儿的方法</b>：产卵藏匿（海龟）、孵卵（母鸡）、守护（老鹰）、育儿袋（袋鼠）、哺乳（猫、狗、牛妈妈）。</li>
+                        </ul>
+                    </div>
+
+                    <div class="flex flex-col sm:flex-row items-center justify-between gap-4 max-w-2xl mx-auto pt-2 border-t border-amber-200">
+                        <div class="text-xs text-slate-500 font-bold">
+                            颁发日期：${dateStr} · 科学实验室认证 🐾
+                        </div>
+                        <button onclick="resetGame()" class="jelly-btn bg-gradient-to-r from-emerald-500 to-teal-500 text-white px-6 py-2.5 rounded-2xl font-black text-sm sm:text-base">
+                            🔄 再玩一次巩固知识
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        // 页面加载完成后渲染首页
+        window.onload = function() {
+            renderStartScreen();
+        };
+    </script>
+</body>
+</html>
